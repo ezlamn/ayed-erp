@@ -11,9 +11,12 @@ const COLUMNS = [
 ];
 
 export default function AyedBoard() {
-  const { tasks, updateTask, employees, addTask, showToast } = useApp();
+  const { tasks, updateTask, employees, addTask, showToast, currentUser } = useApp();
   const [selectedTask, setSelectedTask] = useState(null);
   const [newTodoText, setNewTodoText] = useState('');
+  const [newCommentText, setNewCommentText] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const taskFileInputRef = useRef(null);
   const [isAssigneeOpen, setIsAssigneeOpen] = useState(false);
   
   const [searchParams, setSearchParams] = useSearchParams();
@@ -120,9 +123,14 @@ export default function AyedBoard() {
   const handleSubtaskToggle = (taskId, subtaskId) => {
     const task = tasks.find(t => t.id === taskId);
     const updatedSubtasks = task.subtasks.map(st => st.id === subtaskId ? { ...st, isDone: !st.isDone } : st);
-    updateTask(taskId, { subtasks: updatedSubtasks });
+    
+    const updatedTask = { subtasks: updatedSubtasks };
+    // Auto-transition to 'inwork' if currently 'todo'
+    if (task.column === 'todo') updatedTask.column = 'inwork';
+    
+    updateTask(taskId, updatedTask);
     if (selectedTask?.id === taskId) {
-      setSelectedTask(prev => ({...prev, subtasks: updatedSubtasks}));
+      setSelectedTask(prev => ({...prev, subtasks: updatedSubtasks, column: updatedTask.column || prev.column}));
     }
   };
 
@@ -146,6 +154,55 @@ export default function AyedBoard() {
     updateTask(selectedTask.id, { assignees: newAssignees });
     setSelectedTask(prev => ({...prev, assignees: newAssignees}));
   };
+
+  const handleAddComment = () => {
+    if (!newCommentText.trim() || !selectedTask) return;
+    const newComment = { id: `c${Date.now()}`, senderId: currentUser?.id, text: newCommentText, time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) };
+    const updatedComments = [...(selectedTask.comments || []), newComment];
+    
+    const updatedTask = { comments: updatedComments };
+    if (selectedTask.column === 'todo') updatedTask.column = 'inwork'; // Auto inwork
+    
+    updateTask(selectedTask.id, updatedTask);
+    setSelectedTask(prev => ({...prev, comments: updatedComments, column: updatedTask.column || prev.column}));
+    setNewCommentText('');
+  };
+
+  const handleTaskFileUpload = async (e) => {
+    if (!e.target.files || e.target.files.length === 0 || !selectedTask) return;
+    const file = e.target.files[0];
+    const formData = new FormData();
+    formData.append('file', file);
+    setIsUploading(true);
+    
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${sessionStorage.getItem('erp_token')}` },
+        body: formData
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      const data = await res.json();
+      
+      const newAttachment = { name: data.name, url: data.url, size: data.size };
+      const updatedAttachments = [...(selectedTask.attachments || []), newAttachment];
+      
+      const updatedTask = { attachments: updatedAttachments };
+      if (selectedTask.column === 'todo') updatedTask.column = 'inwork'; // Auto inwork
+      
+      updateTask(selectedTask.id, updatedTask);
+      setSelectedTask(prev => ({...prev, attachments: updatedAttachments, column: updatedTask.column || prev.column}));
+      showToast('File uploaded successfully!');
+    } catch (err) {
+      console.error(err);
+      showToast('Error uploading file');
+    } finally {
+      setIsUploading(false);
+      if (taskFileInputRef.current) taskFileInputRef.current.value = '';
+    }
+  };
+
+  const allTodosDone = selectedTask?.subtasks?.length > 0 && selectedTask.subtasks.every(st => st.isDone);
 
   return (
     <div className="page-fill" style={{ position: 'relative', height: 'calc(100vh - 160px)', overflow: 'hidden' }}>
@@ -363,9 +420,73 @@ export default function AyedBoard() {
               })}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-primary)', borderRadius: '24px', padding: '8px 16px', border: '1px solid var(--border)' }}>
-              <input type="text" placeholder="Write a comment..." style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontSize: '13px' }} />
-              <i className="fa-regular fa-paper-plane" style={{ color: 'var(--info)', cursor: 'pointer' }}></i>
+              <input 
+                type="text" 
+                placeholder="Write a comment..." 
+                value={newCommentText}
+                onChange={e => setNewCommentText(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleAddComment()}
+                style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontSize: '13px' }} 
+              />
+              <i className="fa-regular fa-paper-plane" onClick={handleAddComment} style={{ color: 'var(--info)', cursor: 'pointer' }}></i>
             </div>
+            
+            {/* Task Attachments Upload Area */}
+            <div style={{ marginTop: '24px' }}>
+              <h4 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-2)', marginBottom: '12px', textTransform: 'uppercase' }}>Attachments</h4>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
+                {selectedTask.attachments?.map((file, idx) => (
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-secondary)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                    <i className="fa-solid fa-file" style={{ color: 'var(--primary)', fontSize: '20px' }}></i>
+                    <div style={{ flex: 1, overflow: 'hidden' }}>
+                      <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{file.name}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-3)' }}>{(file.size / 1024 / 1024).toFixed(2)} MB</div>
+                    </div>
+                    {file.url ? (
+                      <a href={file.url} target="_blank" rel="noopener noreferrer" style={{ padding: '6px 12px', background: 'var(--primary-soft)', color: 'var(--primary)', borderRadius: '6px', fontSize: '12px', fontWeight: '700', textDecoration: 'none' }}>
+                        <i className="fa-solid fa-download"></i>
+                      </a>
+                    ) : (
+                      <span style={{ fontSize: '12px', color: 'var(--text-3)' }}>No URL</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <input type="file" ref={taskFileInputRef} style={{ display: 'none' }} onChange={handleTaskFileUpload} />
+              <div 
+                onClick={() => !isUploading && taskFileInputRef.current?.click()}
+                style={{ background: 'var(--bg-primary)', border: '2px dashed var(--border)', borderRadius: '12px', padding: '16px', textAlign: 'center', cursor: isUploading ? 'not-allowed' : 'pointer', color: 'var(--text-3)', transition: 'all 0.2s' }}
+              >
+                {isUploading ? (
+                  <span style={{ fontSize: '13px', fontWeight: '600' }}><i className="fa-solid fa-circle-notch fa-spin"></i> Uploading...</span>
+                ) : (
+                  <span style={{ fontSize: '13px', fontWeight: '600' }}><i className="fa-solid fa-cloud-arrow-up text-primary"></i> Upload Work File</span>
+                )}
+              </div>
+            </div>
+
+            {/* Auto-Complete Button */}
+            {allTodosDone && selectedTask.column !== 'done' && (
+              <motion.button
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                onClick={() => {
+                  updateTask(selectedTask.id, { column: 'done' });
+                  setSelectedTask(prev => ({...prev, column: 'done'}));
+                  showToast('Task marked as complete! 🎉');
+                }}
+                style={{ 
+                  marginTop: '24px', width: '100%', padding: '16px', background: 'var(--success)', 
+                  color: '#fff', border: 'none', borderRadius: '12px', fontSize: '15px', fontWeight: '800', 
+                  cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                  boxShadow: '0 4px 14px var(--success-soft)'
+                }}
+              >
+                <i className="fa-solid fa-check-double"></i> Mark Task as Complete
+              </motion.button>
+            )}
           </div>
 
         </div>

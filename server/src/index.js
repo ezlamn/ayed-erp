@@ -86,7 +86,12 @@ app.use(
 
 // ── Core middleware ────────────────────────────────────────────────────────────
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '50mb' })); // Increased limit for potential base64 uploads, though we'll use multer
+
+// ── Serve Uploads ──────────────────────────────────────────────────────────────
+const uploadsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'uploads');
+if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+app.use('/uploads', express.static(uploadsDir));
 
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get('/api/health', (_req, res) => {
@@ -126,11 +131,18 @@ if (fs.existsSync(distPath)) {
     initSchema();
     seedDatabase();
     
-    app.listen(PORT, () => {
-      console.log(`✅ Ayed ERP API running on http://localhost:${PORT}`);
-    });
+    // ── Start server (only if not imported as module) ─────────────────────────────────
+    const PORT = process.env.PORT || 3001;
+    
+    if (process.argv[1] === fileURLToPath(import.meta.url)) {
+      app.listen(PORT, () => {
+        console.log(`✅ Ayed ERP API running on http://localhost:${PORT}`);
+      });
+    }
   } catch (err) {
     console.error('❌ Failed to start server:', err);
     process.exit(1);
   }
 })();
+
+export { app };

@@ -13,7 +13,9 @@
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",
+    "@xyflow/react": "^12.10.2",
     "chart.js": "^4.5.1",
+    "dagre": "^0.8.5",
     "framer-motion": "^12.40.0",
     "react": "^19.2.6",
     "react-chartjs-2": "^5.3.1",

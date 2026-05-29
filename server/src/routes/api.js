@@ -1,6 +1,27 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import multer from 'multer';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import fs from 'fs';
 import { getDb, persist } from '../store.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const uploadsDir = path.join(__dirname, '..', '..', 'uploads');
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+    cb(null, uploadsDir);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + '-' + file.originalname);
+  }
+});
+const upload = multer({ storage: storage });
+
 import {
   rowToEmployee,
   rowToUser,
@@ -149,6 +170,13 @@ router.get('/bootstrap', (req, res) => {
     .map((d) => ({ id: d.id, name: d.name }));
 
   res.json({ currentUser, employees, departments });
+});
+
+// ── Upload Endpoint ────────────────────────────────────────────────────────────
+router.post('/upload', authMiddleware, upload.single('file'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+  const fileUrl = `/uploads/${req.file.filename}`;
+  res.json({ url: fileUrl, name: req.file.originalname, size: req.file.size });
 });
 
 // ── Lazy-load endpoints ────────────────────────────────────────────────────────
@@ -404,7 +432,7 @@ router.patch('/tasks/:id', (req, res) => {
   const idx = db.tasks.findIndex((t) => t.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Task not found' });
 
-  // Employees can only update the column (status) of tasks they are assigned to
+  // Employees can only update the column (status), subtasks, comments, and attachments of tasks they are assigned to
   const myRole = req.user.systemRole;
   if (myRole === 'employee') {
     const task = rowToTask(db.tasks[idx]);
@@ -412,15 +440,18 @@ router.patch('/tasks/:id', (req, res) => {
     if (!isAssigned) {
       return res.status(403).json({ error: 'You can only update tasks assigned to you.' });
     }
-    // Employees can only change column (status)
-    const allowed = { column: req.body.column };
-    if (req.body.column) {
-      const task = rowToTask(db.tasks[idx]);
-      task.column = req.body.column;
-      db.tasks[idx] = taskToRow(task);
-      persist();
-      return res.json(rowToTask(db.tasks[idx]));
-    }
+    
+    // Whitelist allowed fields for employees
+    const allowedUpdates = {};
+    if (req.body.column !== undefined) allowedUpdates.column = req.body.column;
+    if (req.body.subtasks !== undefined) allowedUpdates.subtasks = req.body.subtasks;
+    if (req.body.comments !== undefined) allowedUpdates.comments = req.body.comments;
+    if (req.body.attachments !== undefined) allowedUpdates.attachments = req.body.attachments;
+    
+    const merged = { ...task, ...allowedUpdates };
+    db.tasks[idx] = taskToRow(merged);
+    persist();
+    return res.json(rowToTask(db.tasks[idx]));
   }
 
   const merged   = { ...rowToTask(db.tasks[idx]), ...req.body };
