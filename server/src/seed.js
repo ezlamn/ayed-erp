@@ -4,8 +4,8 @@ import { getDb, persist, resetDb, initSchema } from './store.js';
 import { RAW_ITAM_DATA } from './data/itam.js';
 
 const DEFAULT_PASSWORD = 'Ayed123!';
-const SUPERADMIN_EMAIL    = 'superadmin@ayed.academy';
-const SUPERADMIN_PASSWORD = 'AyedSuperAdmin2026!';
+const SUPERADMIN_EMAIL    = 'admin@ayed.academy';
+const SUPERADMIN_PASSWORD = 'admin';
 
 // ── Role assignment rules ──────────────────────────────────────────────────────
 // superadmin: reserved for the superadmin account created below
@@ -71,7 +71,7 @@ export function seedDatabase({ force = false } = {}) {
   const superAdminEmpId = 'e_superadmin';
   fresh.employees.push({
     id: superAdminEmpId,
-    username: 'superadmin',
+    username: 'admin',
     name: 'Super Administrator',
     avatar: '',
     status: 'online',
@@ -248,7 +248,7 @@ function migrateExistingUsers(db) {
 
     const username = u.email?.split('@')[0] || '';
     let role = 'employee';
-    if (username === 'superadmin') role = 'superadmin';
+    if (username === 'admin') role = 'superadmin';
     else if (ADMIN_USERNAMES.has(username)) role = 'admin';
     else {
       // find the employee and check if they are dept_head
@@ -269,7 +269,7 @@ function migrateExistingUsers(db) {
     const empId = 'e_superadmin';
     if (!db.employees.find((e) => e.id === empId)) {
       db.employees.push({
-        id: empId, username: 'superadmin', name: 'Super Administrator', avatar: '',
+        id: empId, username: 'admin', name: 'Super Administrator', avatar: '',
         status: 'online', department_id: null, role: 'Super Admin', location: 'System',
         attendance: 'مسجل حضور', shift: '00:00 - 23:59', job_description: 'Full system administration.', socials: '{}',
       });
