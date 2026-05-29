@@ -113,7 +113,8 @@ if (fs.existsSync(distPath)) {
   console.log('📦 Serving frontend from:', distPath);
   app.use(express.static(distPath));
   // SPA fallback: any non-API route returns index.html for React Router
-  app.get('*', (_req, res) => {
+  // Express 5 uses '{*splat}' instead of '*' for catch-all routes
+  app.get('/{*splat}', (_req, res) => {
     res.sendFile(path.join(distPath, 'index.html'));
   });
 }
