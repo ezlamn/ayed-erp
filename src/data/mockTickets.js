@@ -1,0 +1,92 @@
+export const defaultTickets = [
+  {
+    id: 'T-1001',
+    title: 'STEP Exam Audio Speed Issue in Practice Test #4',
+    category: 'Academic',
+    priority: 'High',
+    status: 'open',
+    student: { name: 'Ahmad Al-Harbi', id: '9582', course: 'STEP Prep Program' },
+    date: '2026-05-22T14:30:00Z',
+    assignee: 'Sarah Ahmed',
+    messages: [
+      {
+        sender: 'student',
+        senderName: 'Ahmad Al-Harbi',
+        time: '2026-05-22T14:30:00Z',
+        text: 'Peace be upon you. In STEP Mock Test #4, the listening audio is extremely fast compared to other mock tests. Is this intentional or is there a glitch in the audio file?',
+      },
+    ],
+  },
+  {
+    id: 'T-1002',
+    title: 'Google Login Loop – Error 403 on Android App',
+    category: 'Technical',
+    priority: 'High',
+    status: 'pending',
+    student: { name: 'Lina Al-Shehri', id: '8472', course: 'IELTS Comprehensive Prep' },
+    date: '2026-05-22T09:15:00Z',
+    assignee: 'Tariq Mansour',
+    messages: [
+      {
+        sender: 'student',
+        senderName: 'Lina Al-Shehri',
+        time: '2026-05-22T09:15:00Z',
+        text: 'Hello, I cannot log in on Android. Tapping "Login with Google" opens Chrome and shows Error 403: disallowed_useragent. Works fine on desktop browser.',
+      },
+      {
+        sender: 'support',
+        senderName: 'Tariq Mansour',
+        time: '2026-05-22T11:45:00Z',
+        text: 'Hi Lina. This happens when the app opens the OAuth flow inside a WebView. We are updating the OAuth client config now. Please ensure Chrome is set as default browser as a workaround.',
+      },
+    ],
+  },
+  {
+    id: 'T-1003',
+    title: 'Corporate Invoice & Certificate Download Request',
+    category: 'Financial',
+    priority: 'Medium',
+    status: 'resolved',
+    student: { name: 'Majed Al-Otaibi', id: '7210', course: 'Business English Foundation' },
+    date: '2026-05-21T16:20:00Z',
+    assignee: 'Yousef Ayed',
+    messages: [
+      {
+        sender: 'student',
+        senderName: 'Majed Al-Otaibi',
+        time: '2026-05-21T16:20:00Z',
+        text: 'Hello, I need an official invoice with VAT number for reimbursement from my employer. Also, how do I download my graduation certificate?',
+      },
+      {
+        sender: 'support',
+        senderName: 'Yousef Ayed',
+        time: '2026-05-22T08:30:00Z',
+        text: 'Hi Majed! I have sent the tax invoice to your email. Your certificate is under Profile → My Achievements. Let us know if you need anything else.',
+      },
+      {
+        sender: 'student',
+        senderName: 'Majed Al-Otaibi',
+        time: '2026-05-22T09:00:00Z',
+        text: 'Perfect! Invoice received and certificate downloaded. Thank you for the quick help!',
+      },
+    ],
+  },
+  {
+    id: 'T-1004',
+    title: 'English Grammar PDF Worksheets Not Loading',
+    category: 'General',
+    priority: 'Low',
+    status: 'inprogress',
+    student: { name: 'Sarah Al-Malki', id: '6839', course: 'English Grammar A1–B2' },
+    date: '2026-05-22T13:00:00Z',
+    assignee: 'Sarah Ahmed',
+    messages: [
+      {
+        sender: 'student',
+        senderName: 'Sarah Al-Malki',
+        time: '2026-05-22T13:00:00Z',
+        text: 'Hello. In Lecture 4: Prepositions of Place, clicking "Download PDF Worksheets" causes the page to spin forever. Can you fix the link or send them directly?',
+      },
+    ],
+  },
+];
